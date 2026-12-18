@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+junit.xml
+coverage.json
+.coverage
+.pytest_cache/
+*.tmp
+.DS_Store

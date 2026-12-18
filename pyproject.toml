@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecs-k8s-rollout-blast-sim"
+version = "1.0.0"
+description = "Deterministic fleet rollout blast-radius simulator for ECS, Kubernetes, and Azure Container Apps."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Keerthi Reddy Thumma", email = "kthumma@mycvcareer.com"}
+]
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+rollout-blast-sim = "ecs_k8s_rollout_blast_sim.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

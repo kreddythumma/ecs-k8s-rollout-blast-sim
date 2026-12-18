@@ -1,0 +1,44 @@
+{
+  "cluster": "payments-prod-ecs",
+  "serviceName": "payment-ledger-service",
+  "desiredCount": 6,
+  "launchType": "FARGATE",
+  "deploymentConfiguration": {
+    "minimumHealthyPercent": 100,
+    "maximumPercent": 200,
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true
+    }
+  },
+  "healthCheckGracePeriodSeconds": 10,
+  "loadBalancers": [
+    {
+      "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/payment-ledger-tg/offline-fixture",
+      "containerName": "payment-ledger",
+      "containerPort": 8080,
+      "deregistrationDelaySeconds": 15
+    }
+  ],
+  "taskDefinition": {
+    "family": "payment-ledger-service",
+    "stopTimeoutSeconds": 30,
+    "containerDefinitions": [
+      {
+        "name": "payment-ledger",
+        "image": "ghcr.io/kreddythumma/payment-ledger-service:1.4.2",
+        "stopTimeout": 30,
+        "healthCheck": {
+          "command": [
+            "CMD-SHELL",
+            "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"
+          ],
+          "interval": 5,
+          "timeout": 2,
+          "retries": 2,
+          "startPeriod": 10
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "service_name": "payment-ledger-service",
+  "workload": {
+    "desired_replicas": 6,
+    "baseline_rps": 540,
+    "burst_rps": 660,
+    "burst_start_s": 12,
+    "burst_duration_s": 18,
+    "pod_capacity_rps": 120,
+    "pool_connections_per_pod": 30,
+    "avg_request_latency_ms": 250,
+    "inflight_drain_s": 8,
+    "endpoint_removal_lag_s": 6,
+    "startup_warmup_s": 10,
+    "readiness_probe_period_s": 2,
+    "readiness_success_threshold": 1,
+    "seed": 20260418
+  },
+  "sla": {
+    "max_dropped_requests": 0,
+    "max_pool_saturation_pct": 95.0,
+    "min_pdb_available_replicas": 5
+  },
+  "profiles": {
+    "DEFAULT_UNSAFE": {
+      "platform": "kubernetes",
+      "description": "Default K8s Deployment rolling update (25% maxUnavailable, no preStop, 10s grace)",
+      "max_surge": 1,
+      "max_unavailable": 2,
+      "min_healthy_replicas": 4,
+      "prestop_sleep_s": 0,
+      "termination_grace_s": 10,
+      "batch_pause_s": 0,
+      "pdb_min_available": 0
+    },
+    "K8S_TUNED_PRESTOP_PDB": {
+      "platform": "kubernetes",
+      "description": "Tuned K8s Deployment (maxUnavailable=0, maxSurge=2, preStop=10s, grace=30s, PDB=5)",
+      "max_surge": 2,
+      "max_unavailable": 0,
+      "min_healthy_replicas": 6,
+      "prestop_sleep_s": 10,
+      "termination_grace_s": 30,
+      "batch_pause_s": 4,
+      "pdb_min_available": 5
+    },
+    "AWS_ECS_BLUE_GREEN_SURGE": {
+      "platform": "aws_ecs",
+      "description": "AWS ECS service rolling surge (minimumHealthyPercent=100, maximumPercent=200, deregistration=15s)",
+      "max_surge": 6,
+      "max_unavailable": 0,
+      "min_healthy_replicas": 6,
+      "prestop_sleep_s": 15,
+      "termination_grace_s": 30,
+      "batch_pause_s": 3,
+      "pdb_min_available": 6
+    },
+    "AZURE_ACA_PARITY": {
+      "platform": "azure_aca",
+      "description": "Azure Container Apps multiple-revision shift (minReplicas=6, surge=3, grace=30s, preStop=10s)",
+      "max_surge": 3,
+      "max_unavailable": 0,
+      "min_healthy_replicas": 6,
+      "prestop_sleep_s": 10,
+      "termination_grace_s": 30,
+      "batch_pause_s": 4,
+      "pdb_min_available": 6
+    }
+  }
+}

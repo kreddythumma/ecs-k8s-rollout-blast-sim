@@ -1,0 +1,39 @@
+type: Microsoft.App/containerApps
+apiVersion: 2024-03-01
+name: payment-ledger-service
+location: eastus
+properties:
+  configuration:
+    activeRevisionsMode: Multiple
+    ingress:
+      external: false
+      targetPort: 8080
+      traffic:
+        - latestRevision: true
+          weight: 100
+  template:
+    terminationGracePeriodSeconds: 30
+    scale:
+      minReplicas: 6
+      maxReplicas: 9
+      rules:
+        - name: http-concurrency
+          http:
+            metadata:
+              concurrentRequests: "30"
+    containers:
+      - name: payment-ledger
+        image: ghcr.io/kreddythumma/payment-ledger-service:1.4.2
+        env:
+          - name: SERVER_SHUTDOWN
+            value: "graceful"
+          - name: PRESTOP_DRAIN_SLEEP_SECONDS
+            value: "10"
+        probes:
+          - type: Readiness
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 2
+            successThreshold: 1
