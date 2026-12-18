@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200
+        240">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#111c36"/>
+      <stop offset="100%" stop-color="#0f2942"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="240" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="5" fill="url(#accentBar)"/>
+  <g opacity="0.22" stroke="#38bdf8" stroke-width="1.5" fill="none">
+    <rect x="860" y="42" width="66" height="32" rx="6" fill="#10b981" fill-opacity="0.25"/>
+    <rect x="942" y="42" width="66" height="32" rx="6" fill="#10b981" fill-opacity="0.25"/>
+    <rect x="1024" y="42" width="66" height="32" rx="6" fill="#f59e0b" fill-opacity="0.30"/>
+    <rect x="1106" y="42" width="66" height="32" rx="6" fill="#ef4444" fill-opacity="0.35"/>
+    <rect x="860" y="92" width="66" height="32" rx="6" fill="#38bdf8" fill-opacity="0.25"/>
+    <rect x="942" y="92" width="66" height="32" rx="6" fill="#38bdf8" fill-opacity="0.25"/>
+    <rect x="1024" y="92" width="66" height="32" rx="6" fill="#10b981" fill-opacity="0.25"/>
+    <rect x="1106" y="92" width="66" height="32" rx="6" fill="#10b981" fill-opacity="0.25"/>
+    <line x1="860" y1="154" x2="1172" y2="154" stroke="#94a3b8" stroke-dasharray="4 4"/>
+    <circle cx="893" cy="154" r="5" fill="#10b981"/>
+    <circle cx="975" cy="154" r="5" fill="#38bdf8"/>
+    <circle cx="1057" cy="154" r="5" fill="#f59e0b"/>
+    <circle cx="1139" cy="154" r="5" fill="#ef4444"/>
+  </g>
+  <text x="52" y="76" font-family="DejaVu Sans, Arial, sans-serif" font-size="14"
+        font-weight="700" fill="#38bdf8" letter-spacing="2">
+    FLEET ROLLOUT BLAST-RADIUS SIMULATOR  |  ECS / KUBERNETES / AZURE ACA
+  </text>
+  <text x="52" y="132" font-family="DejaVu Sans, Arial, sans-serif" font-size="44"
+        font-weight="700" fill="url(#titleGrad)">
+    ecs-k8s-rollout-blast-sim
+  </text>
+  <text x="52" y="172" font-family="DejaVu Sans, Arial, sans-serif" font-size="18"
+        fill="#cbd5e1">
+    Why 100.0% green per-pod readiness probes still hide 4,385
+        dropped payment requests
+  </text>
+  <text x="52" y="206" font-family="DejaVu Sans Mono, monospace" font-size="14" fill="#94a3b8">
+    Zero-drop cost: +21s K8s |
+        +4s ECS | +10s Azure  |
+        87 tests  |  98.72% coverage
+  </text>
+</svg>

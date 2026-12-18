@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ecs-k8s-rollout-blast-sim | Interactive Rollout Explorer</title>
+<style>
+:root {
+  --bg: #070b14;
+  --surface: rgba(17, 25, 44, 0.72);
+  --surface-solid: #11192c;
+  --border: rgba(148, 163, 184, 0.18);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent2: #818cf8;
+  --good: #10b981;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --shadow: 0 20px 45px rgba(2, 6, 23, 0.45);
+}
+html[data-theme="light"] {
+  --bg: #f4f7fb;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-solid: #ffffff;
+  --border: rgba(15, 23, 42, 0.12);
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #0284c7;
+  --accent2: #4f46e5;
+  --good: #059669;
+  --warn: #d97706;
+  --bad: #dc2626;
+  --shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 56px 24px 44px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
+    radial-gradient(circle at 82% 18%, rgba(129, 140, 248, 0.24), transparent 42%),
+    radial-gradient(circle at 55% 95%, rgba(16, 185, 129, 0.16), transparent 45%);
+  animation: meshShift 14s ease-in-out infinite alternate;
+}
+@keyframes meshShift {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  100% { background-position: 10% 15%, 90% 20%, 40% 85%; }
+}
+.wrap { max-width: 1140px; margin: 0 auto; }
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.theme-btn {
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 13px;
+  backdrop-filter: blur(12px);
+}
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  letter-spacing: -0.02em;
+}
+.subtitle {
+  max-width: 780px;
+  font-size: 1.05rem;
+  color: var(--muted);
+  margin: 0;
+}
+.bento {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 28px 0 18px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+}
+.kpi-val { font-size: 2rem; font-weight: 800; line-height: 1.15; margin: 6px 0; }
+.kpi-lbl { font-size: 0.85rem; color:
+  var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-note { font-size: 0.86rem; color: var(--muted); margin-top: 6px; }
+.good { color: var(--good); }
+.warn { color: var(--warn); }
+.bad { color: var(--bad); }
+.accent { color: var(--accent); }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 18px;
+}
+.tab-btn {
+  cursor: pointer;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #ffffff;
+  border-color: transparent;
+}
+.panel { display: none; }
+.panel.active { display: block; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+th, td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.pass { background: rgba(16, 185, 129, 0.16); color: var(--good); }
+.badge.fail { background: rgba(239, 68, 68, 0.18); color: var(--bad); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-btn {
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 13px;
+}
+.filter-btn.active { border-color: var(--accent); color: var(--accent); }
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.chart-grid img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+.adr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+footer {
+  margin: 42px 0 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.88rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <span class="pill">kreddythumma / ecs-k8s-rollout-blast-sim</span>
+      <button class="theme-btn" id="themeToggle" type="button">Switch to Light Theme</button>
+    </div>
+    <h1>Fleet Rollout Blast-Radius Explorer</h1>
+    <p class="subtitle">
+      A green per-pod readiness probe cannot guarantee zero-downtime capacity, because readiness
+      checks measure single-container liveness rather than fleet-level drain overlap and
+      PodDisruptionBudget headroom.
+    </p>
+    <div class="bento" id="kpiGrid"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="overview" type="button">Overview &amp; Charts</button>
+    <button class="tab-btn" data-tab="parity" type="button">ECS / K8s / Azure Parity</button>
+    <button class="tab-btn" data-tab="sweep" type="button">Grace Boundary Sweep</button>
+    <button class="tab-btn" data-tab="floor" type="button">Resolution Floor &amp; ADRs</button>
+  </div>
+
+  <section class="panel active" id="tab-overview">
+    <div class="card">
+      <h2>Experiment 1: Green Readiness Probes vs Fleet Drops</h2>
+      <div style="overflow-x:auto">
+        <table id="exp1Table">
+          <thead>
+            <tr>
+              <th>Profile</th><th>Platform</th><th>Readiness Probe</th>
+              <th>HTTP 502</th><th>HTTP 503</th><th>Total Drops</th>
+              <th>Rollout (s)</th><th>Delta vs Default</th><th>SLA</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="card">
+        <h3>Drops vs Rollout Duration</h3>
+        <img src="charts/exp1_drops_vs_duration.png" alt="Drops vs duration chart">
+      </div>
+      <div class="card">
+        <h3>Grace-Period Off-by-One Cliff</h3>
+        <img src="charts/exp2_grace_boundary_heatmap.png" alt="Grace boundary heatmap">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-parity">
+    <div class="card">
+      <h2>Cross-Cloud Contract Parity (Parsed from contracts/)</h2>
+      <div style="overflow-x:auto">
+        <table id="parityTable">
+          <thead>
+            <tr>
+              <th>Platform</th><th>Source Contract</th><th>Replicas</th>
+              <th>Max Surge</th><th>Max Unavail</th><th>preStop / Dereg</th>
+              <th>Grace (s)</th><th>Margin (s)</th><th>Audit</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-sweep">
+    <div class="card">
+      <h2>Experiment 2: Surge, preStop &amp; Grace-Period Sweep (48 Configs)</h2>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all" type="button">All (48)</button>
+        <button class="filter-btn" data-filter="safe" type="button">Zero-Drop Safe</button>
+        <button class="filter-btn" data-filter="sigkill" type="button">SIGKILL Truncations</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="sweepTable">
+          <thead>
+            <tr>
+              <th>Config</th><th>Surge</th><th>preStop</th><th>Grace</th>
+              <th>Margin</th><th>HTTP 502</th><th>SIGKILL Pods</th><th>Duration</th><th>SLA</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-floor">
+    <div class="card" id="floorCard"></div>
+    <div class="adr-grid">
+      <div class="card">
+        <h3>ADR-001: Fleet Drain Overlap</h3>
+        <p>Why single-pod readiness probes hide HTTP 502/503 drops during rolling updates,
+        and why fleet-level drain overlap is the authoritative zero-downtime metric.</p>
+      </div>
+      <div class="card">
+        <h3>ADR-002: Boring Choice</h3>
+        <p>Why a deterministic discrete-second Python fleet model beats a live Kind or ECS
+        cluster for reproducible, offline CI verification.</p>
+      </div>
+      <div class="card">
+        <h3>ADR-003: Measurement Boundary</h3>
+        <p>What the offline model cannot measure: real kube-proxy iptables propagation jitter,
+        ALB target-group deregistration variance, and JVM GC pauses.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built by Keerthi Reddy Thumma &bull; Offline &amp; Deterministic</span>
+    <span>All figures embedded from committed docs/metrics.json</span>
+  </footer>
+</main>
+
+<script>
+const DATA = {"metrics":{"tests_total":87,"coverage_line_pct":98.72,"default_readiness_probe_green_pct":100.0,"default_total_dropped":4385,"default_http_502":3372,"default_http_503":1013,"default_duration_s":29,"tuned_total_dropped":0,"tuned_duration_s":50,"tuned_extra_duration_s":21,"ecs_duration_s":33,"ecs_extra_duration_s":4,"azure_duration_s":39,"azure_extra_duration_s":10,"boundary_sigkill_502":6,"boundary_sigkilled_pods":6,"resolution_trials":40,"resolution_floor_pct":2.5,"resolution_upper_95_pct":7.5,"trials_needed_0_1_pct":2995},"exp1":{"experiment":"exp1_readiness_blindspot","service_name":"payment-ledger-service","desired_replicas":6,"profiles":{"DEFAULT_UNSAFE":{"profile_name":"DEFAULT_UNSAFE","platform":"kubernetes","rollout_duration_s":29,"http_502_dropped":3372,"http_503_dropped":1013,"total_dropped_requests":4385,"total_offered_requests":18353,"sigkilled_pods":0,"min_healthy_pods":4,"peak_concurrent_pods":10,"max_pool_saturation_pct":100.0,"readiness_probe_green_pct":100.0,"pdb_violation_seconds":22,"grace_margin_s":2,"sla_passed":false,"extra_rollout_s_vs_default":0},"K8S_TUNED_PRESTOP_PDB":{"profile_name":"K8S_TUNED_PRESTOP_PDB","platform":"kubernetes","rollout_duration_s":50,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"total_offered_requests":29667,"sigkilled_pods":0,"min_healthy_pods":6,"peak_concurrent_pods":12,"max_pool_saturation_pct":91.11,"readiness_probe_green_pct":100.0,"pdb_violation_seconds":0,"grace_margin_s":12,"sla_passed":true,"extra_rollout_s_vs_default":21},"AWS_ECS_BLUE_GREEN_SURGE":{"profile_name":"AWS_ECS_BLUE_GREEN_SURGE","platform":"aws_ecs","rollout_duration_s":33,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"total_offered_requests":20510,"sigkilled_pods":0,"min_healthy_pods":6,"peak_concurrent_pods":12,"max_pool_saturation_pct":92.22,"readiness_probe_green_pct":100.0,"pdb_violation_seconds":0,"grace_margin_s":7,"sla_passed":true,"extra_rollout_s_vs_default":4},"AZURE_ACA_PARITY":{"profile_name":"AZURE_ACA_PARITY","platform":"azure_aca","rollout_duration_s":39,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"total_offered_requests":23732,"sigkilled_pods":0,"min_healthy_pods":6,"peak_concurrent_pods":12,"max_pool_saturation_pct":91.11,"readiness_probe_green_pct":100.0,"pdb_violation_seconds":0,"grace_margin_s":12,"sla_passed":true,"extra_rollout_s_vs_default":10}}},"exp2":{"experiment":"exp2_surge_grace_tradeoff","sweep":[{"config":"S1_P0_G10","max_surge":1,"prestop_sleep_s":0,"termination_grace_s":10,"grace_margin_s":2,"http_502_dropped":2942,"http_503_dropped":0,"total_dropped_requests":2942,"sigkilled_pods":0,"rollout_duration_s":73,"sla_passed":false},{"config":"S1_P0_G18","max_surge":1,"prestop_sleep_s":0,"termination_grace_s":18,"grace_margin_s":10,"http_502_dropped":2942,"http_503_dropped":0,"total_dropped_requests":2942,"sigkilled_pods":0,"rollout_duration_s":73,"sla_passed":false},{"config":"S1_P0_G30","max_surge":1,"prestop_sleep_s":0,"termination_grace_s":30,"grace_margin_s":22,"http_502_dropped":2942,"http_503_dropped":0,"total_dropped_requests":2942,"sigkilled_pods":0,"rollout_duration_s":73,"sla_passed":false},{"config":"S1_P6_G10","max_surge":1,"prestop_sleep_s":6,"termination_grace_s":10,"grace_margin_s":-4,"http_502_dropped":56,"http_503_dropped":0,"total_dropped_requests":56,"sigkilled_pods":6,"rollout_duration_s":75,"sla_passed":false},{"config":"S1_P6_G18","max_surge":1,"prestop_sleep_s":6,"termination_grace_s":18,"grace_margin_s":4,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":79,"sla_passed":true},{"config":"S1_P6_G30","max_surge":1,"prestop_sleep_s":6,"termination_grace_s":30,"grace_margin_s":16,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":79,"sla_passed":true},{"config":"S1_P10_G10","max_surge":1,"prestop_sleep_s":10,"termination_grace_s":10,"grace_margin_s":-8,"http_502_dropped":140,"http_503_dropped":0,"total_dropped_requests":140,"sigkilled_pods":6,"rollout_duration_s":75,"sla_passed":false},{"config":"S1_P10_G18","max_surge":1,"prestop_sleep_s":10,"termination_grace_s":18,"grace_margin_s":0,"http_502_dropped":6,"http_503_dropped":0,"total_dropped_requests":6,"sigkilled_pods":6,"rollout_duration_s":83,"sla_passed":false},{"config":"S1_P10_G30","max_surge":1,"prestop_sleep_s":10,"termination_grace_s":30,"grace_margin_s":12,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":83,"sla_passed":true},{"config":"S1_P15_G10","max_surge":1,"prestop_sleep_s":15,"termination_grace_s":10,"grace_margin_s":-13,"http_502_dropped":140,"http_503_dropped":0,"total_dropped_requests":140,"sigkilled_pods":6,"rollout_duration_s":75,"sla_passed":false},{"config":"S1_P15_G18","max_surge":1,"prestop_sleep_s":15,"termination_grace_s":18,"grace_margin_s":-5,"http_502_dropped":82,"http_503_dropped":0,"total_dropped_requests":82,"sigkilled_pods":6,"rollout_duration_s":83,"sla_passed":false},{"config":"S1_P15_G30","max_surge":1,"prestop_sleep_s":15,"termination_grace_s":30,"grace_margin_s":7,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":88,"sla_passed":true},{"config":"S2_P0_G10","max_surge":2,"prestop_sleep_s":0,"termination_grace_s":10,"grace_margin_s":2,"http_502_dropped":2720,"http_503_dropped":0,"total_dropped_requests":2720,"sigkilled_pods":0,"rollout_duration_s":40,"sla_passed":false},{"config":"S2_P0_G18","max_surge":2,"prestop_sleep_s":0,"termination_grace_s":18,"grace_margin_s":10,"http_502_dropped":2720,"http_503_dropped":0,"total_dropped_requests":2720,"sigkilled_pods":0,"rollout_duration_s":40,"sla_passed":false},{"config":"S2_P0_G30","max_surge":2,"prestop_sleep_s":0,"termination_grace_s":30,"grace_margin_s":22,"http_502_dropped":2720,"http_503_dropped":0,"total_dropped_requests":2720,"sigkilled_pods":0,"rollout_duration_s":40,"sla_passed":false},{"config":"S2_P6_G10","max_surge":2,"prestop_sleep_s":6,"termination_grace_s":10,"grace_margin_s":-4,"http_502_dropped":58,"http_503_dropped":0,"total_dropped_requests":58,"sigkilled_pods":6,"rollout_duration_s":42,"sla_passed":false},{"config":"S2_P6_G18","max_surge":2,"prestop_sleep_s":6,"termination_grace_s":18,"grace_margin_s":4,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":46,"sla_passed":true},{"config":"S2_P6_G30","max_surge":2,"prestop_sleep_s":6,"termination_grace_s":30,"grace_margin_s":16,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":46,"sla_passed":true},{"config":"S2_P10_G10","max_surge":2,"prestop_sleep_s":10,"termination_grace_s":10,"grace_margin_s":-8,"http_502_dropped":144,"http_503_dropped":0,"total_dropped_requests":144,"sigkilled_pods":6,"rollout_duration_s":42,"sla_passed":false},{"config":"S2_P10_G18","max_surge":2,"prestop_sleep_s":10,"termination_grace_s":18,"grace_margin_s":0,"http_502_dropped":6,"http_503_dropped":0,"total_dropped_requests":6,"sigkilled_pods":6,"rollout_duration_s":50,"sla_passed":false},{"config":"S2_P10_G30","max_surge":2,"prestop_sleep_s":10,"termination_grace_s":30,"grace_margin_s":12,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":50,"sla_passed":true},{"config":"S2_P15_G10","max_surge":2,"prestop_sleep_s":15,"termination_grace_s":10,"grace_margin_s":-13,"http_502_dropped":144,"http_503_dropped":0,"total_dropped_requests":144,"sigkilled_pods":6,"rollout_duration_s":42,"sla_passed":false},{"config":"S2_P15_G18","max_surge":2,"prestop_sleep_s":15,"termination_grace_s":18,"grace_margin_s":-5,"http_502_dropped":80,"http_503_dropped":0,"total_dropped_requests":80,"sigkilled_pods":6,"rollout_duration_s":50,"sla_passed":false},{"config":"S2_P15_G30","max_surge":2,"prestop_sleep_s":15,"termination_grace_s":30,"grace_margin_s":7,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":55,"sla_passed":true},{"config":"S3_P0_G10","max_surge":3,"prestop_sleep_s":0,"termination_grace_s":10,"grace_margin_s":2,"http_502_dropped":2554,"http_503_dropped":0,"total_dropped_requests":2554,"sigkilled_pods":0,"rollout_duration_s":29,"sla_passed":false},{"config":"S3_P0_G18","max_surge":3,"prestop_sleep_s":0,"termination_grace_s":18,"grace_margin_s":10,"http_502_dropped":2554,"http_503_dropped":0,"total_dropped_requests":2554,"sigkilled_pods":0,"rollout_duration_s":29,"sla_passed":false},{"config":"S3_P0_G30","max_surge":3,"prestop_sleep_s":0,"termination_grace_s":30,"grace_margin_s":22,"http_502_dropped":2554,"http_503_dropped":0,"total_dropped_requests":2554,"sigkilled_pods":0,"rollout_duration_s":29,"sla_passed":false},{"config":"S3_P6_G10","max_surge":3,"prestop_sleep_s":6,"termination_grace_s":10,"grace_margin_s":-4,"http_502_dropped":60,"http_503_dropped":0,"total_dropped_requests":60,"sigkilled_pods":6,"rollout_duration_s":31,"sla_passed":false},{"config":"S3_P6_G18","max_surge":3,"prestop_sleep_s":6,"termination_grace_s":18,"grace_margin_s":4,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":35,"sla_passed":true},{"config":"S3_P6_G30","max_surge":3,"prestop_sleep_s":6,"termination_grace_s":30,"grace_margin_s":16,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":35,"sla_passed":true},{"config":"S3_P10_G10","max_surge":3,"prestop_sleep_s":10,"termination_grace_s":10,"grace_margin_s":-8,"http_502_dropped":150,"http_503_dropped":0,"total_dropped_requests":150,"sigkilled_pods":6,"rollout_duration_s":31,"sla_passed":false},{"config":"S3_P10_G18","max_surge":3,"prestop_sleep_s":10,"termination_grace_s":18,"grace_margin_s":0,"http_502_dropped":6,"http_503_dropped":0,"total_dropped_requests":6,"sigkilled_pods":6,"rollout_duration_s":39,"sla_passed":false},{"config":"S3_P10_G30","max_surge":3,"prestop_sleep_s":10,"termination_grace_s":30,"grace_margin_s":12,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":39,"sla_passed":true},{"config":"S3_P15_G10","max_surge":3,"prestop_sleep_s":15,"termination_grace_s":10,"grace_margin_s":-13,"http_502_dropped":150,"http_503_dropped":0,"total_dropped_requests":150,"sigkilled_pods":6,"rollout_duration_s":31,"sla_passed":false},{"config":"S3_P15_G18","max_surge":3,"prestop_sleep_s":15,"termination_grace_s":18,"grace_margin_s":-5,"http_502_dropped":81,"http_503_dropped":0,"total_dropped_requests":81,"sigkilled_pods":6,"rollout_duration_s":39,"sla_passed":false},{"config":"S3_P15_G30","max_surge":3,"prestop_sleep_s":15,"termination_grace_s":30,"grace_margin_s":7,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":44,"sla_passed":true},{"config":"S6_P0_G10","max_surge":6,"prestop_sleep_s":0,"termination_grace_s":10,"grace_margin_s":2,"http_502_dropped":1859,"http_503_dropped":0,"total_dropped_requests":1859,"sigkilled_pods":0,"rollout_duration_s":18,"sla_passed":false},{"config":"S6_P0_G18","max_surge":6,"prestop_sleep_s":0,"termination_grace_s":18,"grace_margin_s":10,"http_502_dropped":1859,"http_503_dropped":0,"total_dropped_requests":1859,"sigkilled_pods":0,"rollout_duration_s":18,"sla_passed":false},{"config":"S6_P0_G30","max_surge":6,"prestop_sleep_s":0,"termination_grace_s":30,"grace_margin_s":22,"http_502_dropped":1859,"http_503_dropped":0,"total_dropped_requests":1859,"sigkilled_pods":0,"rollout_duration_s":18,"sla_passed":false},{"config":"S6_P6_G10","max_surge":6,"prestop_sleep_s":6,"termination_grace_s":10,"grace_margin_s":-4,"http_502_dropped":54,"http_503_dropped":0,"total_dropped_requests":54,"sigkilled_pods":6,"rollout_duration_s":20,"sla_passed":false},{"config":"S6_P6_G18","max_surge":6,"prestop_sleep_s":6,"termination_grace_s":18,"grace_margin_s":4,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":24,"sla_passed":true},{"config":"S6_P6_G30","max_surge":6,"prestop_sleep_s":6,"termination_grace_s":30,"grace_margin_s":16,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":24,"sla_passed":true},{"config":"S6_P10_G10","max_surge":6,"prestop_sleep_s":10,"termination_grace_s":10,"grace_margin_s":-8,"http_502_dropped":138,"http_503_dropped":0,"total_dropped_requests":138,"sigkilled_pods":6,"rollout_duration_s":20,"sla_passed":false},{"config":"S6_P10_G18","max_surge":6,"prestop_sleep_s":10,"termination_grace_s":18,"grace_margin_s":0,"http_502_dropped":6,"http_503_dropped":0,"total_dropped_requests":6,"sigkilled_pods":6,"rollout_duration_s":28,"sla_passed":false},{"config":"S6_P10_G30","max_surge":6,"prestop_sleep_s":10,"termination_grace_s":30,"grace_margin_s":12,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":28,"sla_passed":true},{"config":"S6_P15_G10","max_surge":6,"prestop_sleep_s":15,"termination_grace_s":10,"grace_margin_s":-13,"http_502_dropped":138,"http_503_dropped":0,"total_dropped_requests":138,"sigkilled_pods":6,"rollout_duration_s":20,"sla_passed":false},{"config":"S6_P15_G18","max_surge":6,"prestop_sleep_s":15,"termination_grace_s":18,"grace_margin_s":-5,"http_502_dropped":90,"http_503_dropped":0,"total_dropped_requests":90,"sigkilled_pods":6,"rollout_duration_s":28,"sla_passed":false},{"config":"S6_P15_G30","max_surge":6,"prestop_sleep_s":15,"termination_grace_s":30,"grace_margin_s":7,"http_502_dropped":0,"http_503_dropped":0,"total_dropped_requests":0,"sigkilled_pods":0,"rollout_duration_s":33,"sla_passed":true}],"boundary_off_by_one":{"profile_name":"BOUNDARY_OFF_BY_ONE_18S","platform":"kubernetes","rollout_duration_s":50,"http_502_dropped":6,"http_503_dropped":0,"total_dropped_requests":6,"total_offered_requests":29667,"sigkilled_pods":6,"min_healthy_pods":6,"peak_concurrent_pods":12,"max_pool_saturation_pct":91.11,"readiness_probe_green_pct":100.0,"pdb_violation_seconds":0,"grace_margin_s":0,"sla_passed":false},"platform_contract_parity":[{"platform":"kubernetes","source_path":"/working_dir/c_eb49146c715c65eb/repos/ecs-k8s-rollout-blast-sim/contracts/k8s/payment_deployment.yml","service_name":"payment-ledger-service","desired_replicas":6,"max_surge":2,"max_unavailable":0,"prestop_or_deregistration_s":10,"termination_grace_s":30,"pdb_or_min_healthy":5,"grace_margin_s":12,"issues":[],"passed":true},{"platform":"aws_ecs","source_path":"/working_dir/c_eb49146c715c65eb/repos/ecs-k8s-rollout-blast-sim/contracts/ecs/payment_service_ecs.json","service_name":"payment-ledger-service","desired_replicas":6,"max_surge":6,"max_unavailable":0,"prestop_or_deregistration_s":15,"termination_grace_s":30,"pdb_or_min_healthy":6,"grace_margin_s":7,"issues":[],"passed":true},{"platform":"azure_aca","source_path":"/working_dir/c_eb49146c715c65eb/repos/ecs-k8s-rollout-blast-sim/contracts/azure/container_app_revision.yml","service_name":"payment-ledger-service","desired_replicas":6,"max_surge":3,"max_unavailable":0,"prestop_or_deregistration_s":10,"termination_grace_s":30,"pdb_or_min_healthy":6,"grace_margin_s":12,"issues":[],"passed":true}]},"exp3":{"profile_name":"K8S_TUNED_PRESTOP_PDB","trials_run":40,"clean_trials":40,"observed_failure_rate":0.0,"resolution_floor_1_over_n":0.025,"upper_95_rule_of_three":0.075,"trials_needed_for_1_pct_at_95":299,"trials_needed_for_0_1_pct_at_95":2995,"experiment":"exp3_resolution_floor"}};
+const m = DATA.metrics;
+
+const kpis = [
+  {
+    lbl: "Default Unsafe @ 100% Probe",
+    val: m.default_total_dropped.toLocaleString(),
+    cls: "bad",
+    note: `${m.default_http_502.toLocaleString()} HTTP 502 +
+        ${m.default_http_503.toLocaleString()} HTTP 503 drops`
+  },
+  {
+    lbl: "Zero-Drop K8s Cost",
+    val: `+${m.tuned_extra_duration_s}s`,
+    cls: "good",
+    note: `${m.tuned_duration_s}s total vs ${m.default_duration_s}s default rollout`
+  },
+  {
+    lbl: "Honest 1/N Floor",
+    val: `${m.resolution_floor_pct.toFixed(2)}%`,
+    cls: "warn",
+    note: `40/40 clean trials (need ${m.trials_needed_0_1_pct.toLocaleString()} for 0.1% @ 95%)`
+  },
+  {
+    lbl: "Verified Test Suite",
+    val: `${m.tests_total} tests`,
+    cls: "accent",
+    note: `${m.coverage_line_pct.toFixed(2)}% AST line coverage`
+  }
+];
+document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+  <div class="card">
+    <div class="kpi-lbl">${k.lbl}</div>
+    <div class="kpi-val ${k.cls}">${k.val}</div>
+    <div class="kpi-note">${k.note}</div>
+  </div>
+`).join("");
+
+const exp1Body = document.querySelector("#exp1Table tbody");
+Object.entries(DATA.exp1.profiles).forEach(([name, row]) => {
+  const tr = document.createElement("tr");
+  const delta = row.extra_rollout_s_vs_default;
+  tr.innerHTML = `
+    <td><strong>${name}</strong></td>
+    <td>${row.platform}</td>
+    <td>${row.readiness_probe_green_pct.toFixed(1)}%</td>
+    <td>${row.http_502_dropped.toLocaleString()}</td>
+    <td>${row.http_503_dropped.toLocaleString()}</td>
+    <td><strong>${row.total_dropped_requests.toLocaleString()}</strong></td>
+    <td>${row.rollout_duration_s}s</td>
+    <td>${delta >= 0 ? "+" : ""}${delta}s</td>
+    <td><span class="badge ${row.sla_passed ? "pass" : "fail"}">${row.sla_passed ? "PASS" :
+        "FAIL"}</span></td>
+  `;
+  exp1Body.appendChild(tr);
+});
+
+const parityBody = document.querySelector("#parityTable tbody");
+DATA.exp2.platform_contract_parity.forEach(item => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><strong>${item.platform}</strong></td>
+    <td><code>${item.source_path.split("/").slice(-3).join("/")}</code></td>
+    <td>${item.desired_replicas}</td>
+    <td>${item.max_surge}</td>
+    <td>${item.max_unavailable}</td>
+    <td>${item.prestop_or_deregistration_s}s</td>
+    <td>${item.termination_grace_s}s</td>
+    <td>+${item.grace_margin_s}s</td>
+    <td><span class="badge ${item.passed ? "pass" : "fail"}">${item.passed ? "PASS" :
+        "FAIL"}</span></td>
+  `;
+  parityBody.appendChild(tr);
+});
+
+function renderSweep(mode) {
+  const tbody = document.querySelector("#sweepTable tbody");
+  const rows = DATA.exp2.sweep.filter(r => {
+    if (mode === "safe") return r.sla_passed;
+    if (mode === "sigkill") return r.sigkilled_pods > 0;
+    return true;
+  });
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><code>${r.config}</code></td>
+      <td>${r.max_surge}</td>
+      <td>${r.prestop_sleep_s}s</td>
+      <td>${r.termination_grace_s}s</td>
+      <td>${r.grace_margin_s >= 0 ? "+" : ""}${r.grace_margin_s}s</td>
+      <td>${r.http_502_dropped.toLocaleString()}</td>
+      <td>${r.sigkilled_pods}</td>
+      <td>${r.rollout_duration_s}s</td>
+      <td><span class="badge ${r.sla_passed ? "pass" : "fail"}">${r.sla_passed ? "PASS" :
+          "FAIL"}</span></td>
+    </tr>
+  `).join("");
+}
+renderSweep("all");
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderSweep(btn.dataset.filter);
+  });
+});
+
+const f = DATA.exp3;
+document.getElementById("floorCard").innerHTML = `
+  <h2>Experiment 3: Honest Clean-Rollout Resolution Floor</h2>
+  <p>A measured zero across <strong>${f.clean_trials}/${f.trials_run}</strong> deterministic
+  burst trials is not a proven 0% failure rate. The honest 1/N resolution floor is
+  <strong>${(f.resolution_floor_1_over_n * 100).toFixed(2)}%</strong> (1 in ${f.trials_run}),
+  with a rule-of-three 95% upper bound of
+  <strong>${(f.upper_95_rule_of_three * 100).toFixed(2)}%</strong>. Supporting a &lt;= 0.1%
+  incident-rate claim at 95% confidence requires
+  <strong>${f.trials_needed_for_0_1_pct_at_95.toLocaleString()}</strong> clean rollouts.</p>
+`;
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+const toggleBtn = document.getElementById("themeToggle");
+toggleBtn.addEventListener("click", () => {
+  const htmlEl = document.documentElement;
+  const next = htmlEl.dataset.theme === "dark" ? "light" : "dark";
+  htmlEl.dataset.theme = next;
+  toggleBtn.textContent = next === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "segments": [
+    {
+      "segment": "compare",
+      "command": "$ rollout-blast-sim compare",
+      "exit_code": 0,
+      "duration_ms": 70.62,
+      "stdout_lines": 6
+    },
+    {
+      "segment": "audit-contracts",
+      "command": "$ rollout-blast-sim audit-contracts",
+      "exit_code": 0,
+      "duration_ms": 82.75,
+      "stdout_lines": 5
+    },
+    {
+      "segment": "resolution-floor",
+      "command": "$ rollout-blast-sim resolution-floor",
+      "exit_code": 0,
+      "duration_ms": 117.61,
+      "stdout_lines": 6
+    },
+    {
+      "segment": "check-numbers",
+      "command": "$ tools/check_numbers.py",
+      "exit_code": 0,
+      "duration_ms": 43.38,
+      "stdout_lines": 1
+    }
+  ]
+}

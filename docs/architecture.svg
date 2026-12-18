@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="390" viewBox="0 0 1080
+        390">
+  <rect width="1080" height="390" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="32" y="38" font-family="DejaVu Sans, Arial, sans-serif" font-size="18"
+        font-weight="700" fill="#0f172a">
+    ecs-k8s-rollout-blast-sim Architecture (Deterministic Offline Pipeline)
+  </text>
+
+  <!-- Column 1: Inputs & Contracts -->
+  <rect x="32" y="64" width="270" height="292" rx="10" fill="#eff6ff" stroke="#3b82f6"
+      stroke-width="1.5"/>
+  <text x="50" y="92" font-family="DejaVu Sans, Arial, sans-serif" font-size="14"
+      font-weight="700" fill="#1e3a8a">
+    1. Policy &amp; Platform Contracts
+  </text>
+  <rect x="48" y="108" width="238" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="60" y="128" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">config/policy.json</text>
+  <text x="60" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">Workload RPS, pool slots, SLA</text>
+
+  <rect x="48" y="166" width="238" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="60" y="186" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">contracts/k8s/*.yml</text>
+  <text x="60" y="203" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">Deployment + PDB + preStop</text>
+
+  <rect x="48" y="224" width="238" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="60" y="244" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">contracts/ecs &amp; azure</text>
+  <text x="60" y="261" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">ECS % surge + ACA revisions</text>
+
+  <rect x="48" y="282" width="238" height="56" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="60" y="302" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">contracts/java/</text>
+  <text x="60" y="319" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">GracefulShutdownHook.java</text>
+  <text x="60" y="332" font-family="DejaVu Sans, Arial, sans-serif" font-size="10"
+      fill="#64748b">preStop + drain &lt; grace</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="302" y1="210" x2="366" y2="210" stroke="#334155" stroke-width="2"/>
+  <polygon points="366,204 378,210 366,216" fill="#334155"/>
+
+  <!-- Column 2: Core Engine -->
+  <rect x="380" y="64" width="320" height="292" rx="10" fill="#ecfdf5" stroke="#10b981"
+      stroke-width="1.5"/>
+  <text x="398" y="92" font-family="DejaVu Sans, Arial, sans-serif" font-size="14"
+      font-weight="700" fill="#065f46">
+    2. Discrete-Second Rollout Engine
+  </text>
+  <rect x="396" y="108" width="288" height="72" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="408" y="128" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">simulator.py (tick t = 0..N)</text>
+  <text x="408" y="146" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">Warmup -&gt; Surge -&gt; preStop -&gt; SIGTERM</text>
+  <text x="408" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">Tracks 502 resets, 503 pool sat, SIGKILL</text>
+
+  <rect x="396" y="192" width="288" height="66" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="408" y="212" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">contracts.py (Parity Mapper)</text>
+  <text x="408" y="230" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">Normalizes K8s, ECS, Azure budgets</text>
+  <text x="408" y="246" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">Checks grace margin &gt;= 1s invariant</text>
+
+  <rect x="396" y="270" width="288" height="68" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="408" y="290" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">compute_resolution_floor()</text>
+  <text x="408" y="308" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">N seeded burst trials -&gt; 1/N floor</text>
+  <text x="408" y="324" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#334155">Rule-of-three 95% upper bound</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="700" y1="210" x2="764" y2="210" stroke="#334155" stroke-width="2"/>
+  <polygon points="764,204 776,210 764,216" fill="#334155"/>
+
+  <!-- Column 3: Receipts & Evidence -->
+  <rect x="778" y="64" width="270" height="292" rx="10" fill="#fff7ed" stroke="#f97316"
+      stroke-width="1.5"/>
+  <text x="796" y="92" font-family="DejaVu Sans, Arial, sans-serif" font-size="14"
+      font-weight="700" fill="#9a3412">
+    3. Verified Receipts &amp; Outputs
+  </text>
+  <rect x="794" y="108" width="238" height="50" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="806" y="128" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">cli.py (exit 0 / 1 / 2)</text>
+  <text x="806" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">Diagnostic tables &amp; JSON</text>
+
+  <rect x="794" y="170" width="238" height="50" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="806" y="190" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">docs/experiments/*.json</text>
+  <text x="806" y="207" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">3 deterministic experiments</text>
+
+  <rect x="794" y="232" width="238" height="50" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="806" y="252" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">docs/metrics.json</text>
+  <text x="806" y="269" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">Anchored in README by CI</text>
+
+  <rect x="794" y="294" width="238" height="44" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="806" y="314" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700"
+      fill="#0f172a">docs/index.html &amp; charts</text>
+  <text x="806" y="329" font-family="DejaVu Sans, Arial, sans-serif" font-size="11"
+      fill="#475569">Zero-CDN Pages explorer</text>
+</svg>
