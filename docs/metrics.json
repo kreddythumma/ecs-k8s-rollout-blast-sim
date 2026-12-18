@@ -1,0 +1,97 @@
+{
+  "metrics": {
+    "tests_total": 87,
+    "coverage_line_pct": 98.72,
+    "default_readiness_probe_green_pct": 100.0,
+    "default_total_dropped": 4385,
+    "default_http_502": 3372,
+    "default_http_503": 1013,
+    "default_duration_s": 29,
+    "tuned_total_dropped": 0,
+    "tuned_duration_s": 50,
+    "tuned_extra_duration_s": 21,
+    "ecs_duration_s": 33,
+    "ecs_extra_duration_s": 4,
+    "azure_duration_s": 39,
+    "azure_extra_duration_s": 10,
+    "boundary_sigkill_502": 6,
+    "boundary_sigkilled_pods": 6,
+    "resolution_trials": 40,
+    "resolution_floor_pct": 2.5,
+    "resolution_upper_95_pct": 7.5,
+    "trials_needed_0_1_pct": 2995
+  },
+  "anchors": {
+    "tests_total": [
+      "{} tests"
+    ],
+    "coverage_line_pct": [
+      "{}% line coverage"
+    ],
+    "default_readiness_probe_green_pct": [
+      "{}% green"
+    ],
+    "default_total_dropped": [
+      "{} dropped payment requests",
+      "{} total drops"
+    ],
+    "default_http_502": [
+      "{} HTTP 502"
+    ],
+    "default_http_503": [
+      "{} HTTP 503"
+    ],
+    "default_duration_s": [
+      "{}s rollout"
+    ],
+    "tuned_total_dropped": [
+      "{} dropped requests"
+    ],
+    "tuned_duration_s": [
+      "{}s total"
+    ],
+    "tuned_extra_duration_s": [
+      "+{}s slower",
+      "+{} seconds"
+    ],
+    "ecs_duration_s": [
+      "ECS completes in {}s"
+    ],
+    "ecs_extra_duration_s": [
+      "+{}s over default"
+    ],
+    "azure_duration_s": [
+      "Azure Container Apps completes in {}s"
+    ],
+    "azure_extra_duration_s": [
+      "+{}s over default"
+    ],
+    "boundary_sigkill_502": [
+      "{} HTTP 502 resets"
+    ],
+    "boundary_sigkilled_pods": [
+      "{} pods SIGKILLed"
+    ],
+    "resolution_trials": [
+      "{} clean trials",
+      "1 in {}"
+    ],
+    "resolution_floor_pct": [
+      "{}% (1 in"
+    ],
+    "resolution_upper_95_pct": [
+      "{}% upper bound"
+    ],
+    "trials_needed_0_1_pct": [
+      "{} clean rollouts"
+    ]
+  },
+  "checked_documents": [
+    "README.md",
+    "CHANGELOG.md",
+    "docs/adr/ADR-001-fleet-drain-overlap-over-readiness-probes.md",
+    "docs/adr/ADR-002-deterministic-discrete-second-model-over-live-cluster.md",
+    "docs/adr/ADR-003-measurement-boundary-offline-drain-vs-iptables-alb-lag.md"
+  ],
+  "note": "Every value here is produced by running the test suite and experiments."
+}

@@ -1,0 +1,11 @@
+{
+  "profile_name": "K8S_TUNED_PRESTOP_PDB",
+  "trials_run": 40,
+  "clean_trials": 40,
+  "observed_failure_rate": 0.0,
+  "resolution_floor_1_over_n": 0.025,
+  "upper_95_rule_of_three": 0.075,
+  "trials_needed_for_1_pct_at_95": 299,
+  "trials_needed_for_0_1_pct_at_95": 2995,
+  "experiment": "exp3_resolution_floor"
+}
